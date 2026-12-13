@@ -53,6 +53,20 @@ No build step and no dependencies. One HTML file: markup, CSS and vanilla JS.
 
 The left panel is a live canvas, not a picture. Water darkens with depth, and a murk layer hides everything your submersible's lamp doesn't reach. A sonar sweep every 7 seconds briefly outlines what's out there, and eyes reflect your light. Each zone holds one of Alcom's prisoners: the white whale, the Megalodon, a giant squid, a mosasaur, the drowned merfolk, and the Leviathan's eye at the bottom, which opens once you reach the trench. On a breach the escaped prisoner circles your lamp and the panel goes to red emergency lighting. Pressure, water temperature and sunlight readings follow real ocean values (about 1 atm per 10 m). Animation pauses when the panel is off screen and turns off with reduced motion.
 
+## The Judge
+
+Miss your dailies and you are summoned to court. On the first open after a breach, a **[Summons]** window appears. Click **Face the Judge** and a giant 3D judge rises out of the dark. He is a stone-faced warden made in Tripo.
+
+- He **speaks** each line out loud (the browser's built-in voice, pitched down) with subtitles. His jaw moves with the words, his eyes flare and his mouth glows when he shouts. The lines use your real record: how many quests you missed, which ones, and which prisoner escaped.
+- He **never turns by himself.** You move him: left-drag turns him, right-drag moves him, scroll zooms. **Face me** turns him back to face you.
+- His **hammer** floats beside him and slowly turns on its handle. When he passes sentence, a stone block rises out of the dark, the hammer flips, and the small end of its head slams down on the block: lightning, a white flash, a screen shake and thunder.
+- **Accept the sentence** closes court and he won't summon you again for that breach. If you leave early, he summons you again the next time you open the app that day.
+- **Summon the Judge** (top right) calls him any time. On a normal day he warns you about unfinished quests; when everything is cleared he grudgingly dismisses you.
+
+Files: `models/judge_web.js` and `models/hammer_web.js` are the GLB models packed as base64, so they also load when `index.html` is opened straight from disk. three.js comes from jsDelivr the first time the court opens, so it needs an internet connection. The judge model has a `JawPivot` node (rotate `x` to open the mouth), `EyeGlowL` / `EyeGlowR` and `MouthGlow` materials (drive `emissiveIntensity`), and `EyeL` / `EyeR` anchors. The hammer has a `Grip` anchor. Add `?courttest` to the URL to turn off the voice and drive the animation frame by frame (used for automated tests).
+
+`tools/` holds the two scripts that turned the Tripo exports into these files (Node, `@gltf-transform` and `sharp`). They fix Tripo's broken tangents, which render the model black in three.js. They also cut the jaw and add the mouth cavity, glowing eyes and anchors, then shrink the textures.
+
 ## Design notes
 
 - **Event-sourced:** depth, level, streak, stats and breaches are never stored. `derive()` replays every day since the contract start, so changing a rule recomputes your whole history.
@@ -66,7 +80,8 @@ The left panel is a live canvas, not a picture. Water darkens with depth, and a 
 ## Roadmap
 
 - [ ] Desktop popups: a small helper that shows System windows over other apps and sits in the tray as a timer
-- [ ] Breach judge: a 3D Alcom/judge face (Tripo model) that shows up on a breach and scolds you
-- [ ] Sound and voice lines for level-up and breaches
+- [x] Breach judge: a 3D judge (Tripo model) that shows up on a breach and scolds you
+- [ ] A better voice for the Judge (recorded or AI-generated lines instead of the browser's voice)
+- [ ] Sound and voice lines for level-up
 - [ ] Weekly boss quest (a bigger goal with its own reward)
 - [ ] Export and import of the logbook

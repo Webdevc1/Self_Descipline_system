@@ -1,0 +1,50 @@
+{
+  "name": "abyssal-system",
+  "version": "0.1.0",
+  "description": "Abyssal System: a deep-sea quest system with a 3D lobby, dives, a Judge and armor.",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "app": "vite build && electron .",
+    "dist": "vite build && electron-builder --win nsis",
+    "app:family": "vite build --mode family && electron .",
+    "dist:family": "vite build --mode family && electron-builder --win nsis \"-c.productName=Abyssal System Family\" -c.appId=com.the5seas.abyssal.family -c.directories.output=release-family -c.extraMetadata.edition=family"
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "^5.1.0",
+    "@fontsource/manrope": "^5.1.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.1.1",
+    "@gltf-transform/extensions": "^4.1.1",
+    "@gltf-transform/functions": "^4.1.1",
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "meshoptimizer": "^0.22.0",
+    "sharp": "^0.33.5",
+    "vite": "^5.4.11"
+  },
+  "private": true,
+  "type": "module",
+  "build": {
+    "appId": "com.the5seas.abyssal",
+    "productName": "Abyssal System",
+    "files": [
+      "dist/**",
+      "electron/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "directories": {
+      "output": "release"
+    }
+  }
+}
