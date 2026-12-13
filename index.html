@@ -1,0 +1,686 @@
+<title>Abyssal System</title>
+<meta name="claude:search" content="A deep-sea quest system in the style of Solo Leveling: daily quests, a focus dive timer, a calendar of scheduled side quests and a live, dark ocean column where a submersible lamp and sonar reveal huge creature silhouettes as you descend from the Sunlight zone to the Leviathan trench. Missed dailies cause a red-alert breach with a penalty quest. A gamified to-do list, habit tracker and pomodoro timer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a game's System window
+   IDEA Solo Leveling's System, issued by Alcom from the deep: quests, dives, breaches
+   PICTURE a sea column from surface to the Leviathan trench, a creature per zone, a sonar mark at your depth
+   COLOUR abyss blue-black ground, pale sea ink, bioluminescent cyan leads, sonar blue supports, breach red accent
+   TYPE Chakra Petch display + Manrope text
+   LAYOUT laptop: sea column left, sticky; System console right (notice, quests, dive). Phone: status, sea band, quests, dive */
+:root{color-scheme:dark;--bg:#030911;--panel:#061624;--panel2:#0a2133;--line:#18425c;--ink:#e3f5f7;--dim:#94b7c1;--glow:#3ff0d6;--sonar:#4aa8ff;--breach:#ff5466;--violet:#b99bff}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{background:radial-gradient(120% 70% at 30% -10%,#0b2232 0,#030911 50%,#010307 100%) fixed}
+body.alert{background:radial-gradient(120% 70% at 30% -10%,#2a0b12 0,#0b0306 50%,#030102 100%) fixed}
+body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Chakra Petch",Manrope,sans-serif;letter-spacing:-.01em;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;transition:border-color .15s,background .15s}
+button:hover{border-color:var(--glow)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--glow);color:#03201c;border-color:var(--glow);font-weight:700}
+button.primary:hover{background:#7ff7e6}
+button.danger{border-color:#6b2430;color:#ffb3bc}
+button.danger:hover{border-color:var(--breach)}
+input,select{background:#04111c;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;min-height:42px;width:100%}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;padding-block:22px 16px;max-width:1440px;margin:auto}
+.top h1{font-size:clamp(32px,4vw,44px);font-weight:700}
+.top p{margin:4px 0 0;color:var(--dim)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
+.pill.ok{color:var(--glow);border-color:#1d6b62}
+.app{display:grid;gap:20px;max-width:1440px;margin:auto;padding-bottom:28px}
+.sea{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.status{padding:18px 18px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:end}
+.lv{font-family:"Chakra Petch",system-ui,sans-serif;font-size:64px;font-weight:700;line-height:.9;color:var(--glow)}
+.lv small{display:block;font-size:13px;color:var(--dim);font-family:Manrope,system-ui,sans-serif;font-weight:600;margin-bottom:6px}
+.rank{font-family:"Chakra Petch",system-ui,sans-serif;font-size:22px;font-weight:600}
+.meta{color:var(--dim);font-size:14px}
+.meta b{color:var(--ink)}
+.xpbar{grid-column:1/-1;height:8px;background:#04111c;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--sonar),var(--glow))}
+.env{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.env div{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:rgba(2,9,15,.6)}
+.env b{display:block;font-family:"Chakra Petch",system-ui,sans-serif;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.env span{font-size:13px;color:var(--dim)}
+.figs{display:flex;justify-content:space-between;gap:10px;grid-column:1/-1;font-size:13px;color:var(--dim)}
+.fig{position:relative;flex:1;min-height:340px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg text{paint-order:stroke;stroke:#03101c;stroke-width:4px}
+.console{display:flex;flex-direction:column;gap:16px}
+.win{background:linear-gradient(180deg,rgba(9,34,52,.78),rgba(3,12,21,.94));border:1px solid rgba(110,190,255,.3);border-radius:8px;padding:18px;box-shadow:0 0 0 1px rgba(110,190,255,.05) inset,0 0 40px rgba(40,140,255,.07)}
+body.alert .win{border-color:rgba(255,84,102,.4);box-shadow:0 0 0 1px rgba(255,84,102,.06) inset,0 0 40px rgba(255,30,50,.1)}
+.sea{border-radius:8px}
+body.alert .sea{border-color:#5a1a24}
+.whead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.whead h2{font-size:22px;font-weight:600}
+.tag{font-size:13px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.tag.hot{color:var(--breach);border-color:#6b2430}
+.tag.go{color:var(--glow);border-color:#1d6b62}
+.notice{border-left:3px solid var(--glow);background:rgba(63,240,214,.07);padding:14px 16px;border-radius:0 12px 12px 0}
+.notice.alarm{border:1px solid var(--breach);border-left-width:3px;background:rgba(255,40,60,.12);box-shadow:0 0 30px rgba(255,40,60,.18);animation:pulse 1.6s ease-in-out infinite}
+.notice.alarm b{color:#ff8593}
+.notice b{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:17px;display:block;margin-bottom:2px}
+.notice p{margin:0;color:#cfe8ee}
+.q{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid rgba(31,90,116,.55)}
+.whead+.q,.pen+.q{border-top:0}
+.stat{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:13px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:4px 0;color:var(--sonar)}
+.qname{font-weight:600}
+.qprog{font-size:14px;color:var(--dim);white-space:nowrap}
+.bar{height:6px;background:#04111c;border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--sonar)}
+.q.done .bar i{background:var(--glow)}
+.q.done .qname::after{content:"  Cleared";color:var(--glow);font-family:"Chakra Petch",system-ui,sans-serif;font-size:14px}
+.qbtn{display:flex;gap:6px}
+.qbtn button{min-width:44px;padding:8px 10px}
+.pen{border:1px solid #7a2532;background:rgba(255,84,102,.08);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.pen h3{font-size:17px;color:#ffb3bc;margin-bottom:4px}
+.pen p{margin:0;font-size:15px;color:#f3d3d8}
+.reward{margin-top:10px;font-size:14px;color:var(--dim)}
+.divebody{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:20px;align-items:center}
+.tank{position:relative;aspect-ratio:1}
+.tank svg{width:100%;height:100%;transform:rotate(-90deg)}
+.track{fill:none;stroke:#0b2a3e;stroke-width:14}
+.ring{fill:none;stroke:var(--glow);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.tankread{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.tankread b{font-family:"Chakra Petch",system-ui,sans-serif;font-size:44px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.tankread span{font-size:13px;color:var(--dim);margin-top:6px}
+.label{display:block;font-size:14px;color:var(--dim);margin:10px 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-width:52px}
+.chips button.on{border-color:var(--glow);color:var(--glow)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#go{width:100%;margin-top:14px;min-height:48px;font-size:17px}
+.hint{font-size:13px;color:var(--dim);margin:10px 0 0}
+.band{max-width:1440px;margin:auto;padding-block:8px 28px}
+.twin{display:grid;gap:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:13px;color:var(--dim);text-align:center}
+.cell{aspect-ratio:1;min-height:0;padding:0;border-radius:8px;font-size:14px;position:relative;display:grid;place-items:center;background:#05131f}
+.cell.cleared{background:rgba(63,240,214,.22);border-color:#2a8f82}
+.cell.breach{background:rgba(255,84,102,.2);border-color:#82303c}
+.cell.open{border-color:var(--sonar);color:var(--sonar)}
+.cell.future,.cell.none{color:#4f6f7a}
+.cell.sel{outline:2px solid var(--glow);outline-offset:1px}
+.cell .dot{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--violet)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid rgba(31,90,116,.55)}
+.ev:first-child{border-top:0}
+.ev time{font-family:"Chakra Petch",system-ui,sans-serif;font-size:24px;font-weight:600;white-space:nowrap;color:var(--sonar)}
+.ev.done .t{text-decoration:line-through;color:var(--dim)}
+.ev small{display:block;color:var(--dim);font-size:13px}
+.empty{color:var(--dim);margin:6px 0 0}
+.form{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-top:14px}
+.form label{font-size:13px;color:var(--dim);display:block;margin-bottom:4px}
+.blog{list-style:none;margin:12px 0 0;padding:0}
+.blog li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(31,90,116,.55);font-size:14px}
+.blog .neg{color:#ff9aa6;white-space:nowrap}
+.srow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.srow .bar{margin:0}
+.srow b{font-family:"Chakra Petch",system-ui,sans-serif;font-size:20px;font-variant-numeric:tabular-nums}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:14px}
+.totals div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.totals b{display:block;font-family:"Chakra Petch",system-ui,sans-serif;font-size:24px;font-weight:600}
+.totals span{font-size:13px;color:var(--dim)}
+summary{cursor:pointer;font-family:"Chakra Petch",system-ui,sans-serif;font-size:22px;font-weight:600;list-style:none}
+summary::after{content:"  +";color:var(--glow)}
+details[open] summary::after{content:"  −"}
+.erow{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.8fr) auto;gap:8px;margin-top:8px;align-items:end}
+.erow label{font-size:13px;color:var(--dim);display:block;margin-bottom:4px}
+.gate p{color:#cfe8ee}
+.gate ul{padding-left:20px;color:#cfe8ee}
+.gate li{margin:4px 0}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:9;width:min(92vw,460px)}
+.toast{background:#08243a;border:1px solid var(--glow);border-radius:10px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:rise .3s ease-out}
+.toast.bad{border-color:var(--breach)}
+.toast b{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes pulse{50%{border-color:#7a1422;box-shadow:0 0 0 rgba(255,40,60,0)}}
+@media(prefers-reduced-motion:reduce){.toast,.notice.alarm{animation:none}.ring{transition:none}}
+@media(min-width:900px){.app{grid-template-columns:minmax(330px,.9fr) minmax(0,1.1fr)}.sea{position:sticky;top:12px;height:calc(100svh - 128px);max-height:900px;min-height:600px}.twin{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+@media(max-width:899px){.fig{height:470px;flex:none}}
+@media(max-width:700px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}.form .wide{grid-column:1/-1}.erow{grid-template-columns:repeat(4,minmax(0,1fr))}.erow .wide{grid-column:1/-1}}
+@media(max-width:560px){.divebody{grid-template-columns:1fr}.tank{max-width:220px;margin:auto}.q{grid-template-columns:44px minmax(0,1fr)}.qbtn{grid-column:2}.lv{font-size:52px}}
+</style>
+
+<header class="top pad">
+  <div><h1>Abyssal System</h1><p id="sub">Issued by Alcom, warden of the deep</p></div>
+  <div class="pills"><span id="sync" class="pill">Connecting</span><span id="left" class="pill"></span></div>
+</header>
+
+<main class="app pad">
+  <section class="sea" aria-label="Depth">
+    <div class="status" id="status"><div class="lv"><small>Level</small>1</div><div><div class="rank">Rank E · Sunlight zone</div><div class="meta">Reaching the deep…</div></div></div>
+    <div class="fig" id="sea" role="img" aria-label="Dark ocean column from the surface to the Leviathan trench. Your submersible hangs at your current depth, its lamp lighting the creatures nearby."></div>
+  </section>
+
+  <section class="console">
+    <div id="gate" class="win gate"><div class="whead"><h2>[System] Reaching the deep</h2></div><p id="gatemsg">Opening your Warden record…</p></div>
+
+    <div id="live" hidden>
+      <div id="notice" class="notice"></div>
+      <div class="win" id="quests" style="margin-top:16px"></div>
+      <div class="win" id="dive" style="margin-top:16px">
+        <div class="whead"><h2>[Dive] Focus timer</h2><span id="diveState" class="tag">Docked</span></div>
+        <div class="divebody">
+          <div class="tank"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="track" cx="110" cy="110" r="96"/><circle id="ring" class="ring" cx="110" cy="110" r="96" stroke-dasharray="603.19" stroke-dashoffset="0"/></svg>
+            <div class="tankread"><b id="tleft">45:00</b><span id="tsub">Oxygen full</span></div></div>
+          <div>
+            <div id="idleCtl">
+              <span class="label">Dive length (minutes)</span>
+              <div class="chips" id="presets"><button data-m="25">25</button><button data-m="45">45</button><button data-m="60">60</button><button data-m="90">90</button></div>
+              <label class="label" for="dmin">Custom</label><input id="dmin" type="number" min="5" max="240" step="5" value="45">
+              <label class="label" for="dq">Count it toward</label><select id="dq"></select>
+              <button id="go" class="primary">Begin dive</button>
+              <p class="hint" id="divehint">Every 4 minutes underwater adds 1 m of depth.</p>
+            </div>
+            <div id="runCtl" hidden>
+              <p id="runInfo" style="margin:0"></p>
+              <div class="row"><button id="pause">Pause</button><button id="abort" class="danger">Surface early</button></div>
+              <p class="hint">Surfacing early loses the whole dive. No partial credit.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="band twin pad" id="lower" hidden>
+  <div class="win">
+    <div class="whead"><h2>Logbook</h2><span class="tag" id="since"></span></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><i style="background:rgba(63,240,214,.45)"></i>Cleared</span><span><i style="background:rgba(255,84,102,.45)"></i>Breach</span><span><i style="border:1px solid var(--sonar)"></i>Today</span><span><i style="background:var(--violet);border-radius:50%"></i>Has side quests</span></div>
+    <h3 style="margin-top:22px;font-size:18px">Breach log</h3>
+    <ul class="blog" id="blog"></ul>
+  </div>
+  <div class="win">
+    <div class="whead"><h2 id="schedTitle">Schedule</h2><span class="tag" id="schedTag"></span></div>
+    <div id="sched"></div>
+    <form class="form" id="addEv" autocomplete="off">
+      <div class="wide"><label for="evT">Side quest</label><input id="evT" required maxlength="120" placeholder="Mock interview, gym, record Part 4"></div>
+      <div><label for="evD">Date</label><input id="evD" type="date" required></div>
+      <div><label for="evH">Time</label><input id="evH" type="time"></div>
+      <div><label for="evM">Minutes</label><input id="evM" type="number" min="0" max="600" step="5"></div>
+      <button class="primary" type="submit">Add</button>
+    </form>
+    <p class="hint">Each side quest you finish adds 15 m.</p>
+  </div>
+  <div class="win" id="stats"></div>
+  <details class="win" id="edit">
+    <summary>Edit daily quests</summary>
+    <p class="hint">Changes apply from today. Use the unit "min" for timed quests so dives can count toward them.</p>
+    <div id="erows"></div>
+    <div class="row"><button id="eadd">Add quest</button><button id="esave" class="primary">Save quests</button></div>
+  </details>
+</section>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const parse=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const addD=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const today=()=>key(new Date());
+const num=n=>Math.round(n).toLocaleString('en-IN');
+const nice=k=>parse(k).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const pick=(arr,seed)=>arr[hash(seed)%arr.length];
+const merge=(a,b)=>{if(b===null||typeof b!=='object'||Array.isArray(b))return b;const o=(a&&typeof a==='object'&&!Array.isArray(a))?{...a}:{};for(const k in b)o[k]=merge(o[k],b[k]);return o};
+
+const ZONES=[
+ {name:'Sunlight',rank:'E',from:0,to:200,col:'#16648c',beast:'school'},
+ {name:'Twilight',rank:'D',from:200,to:1000,col:'#0e3d68',beast:'jelly'},
+ {name:'Midnight',rank:'C',from:1000,to:4000,col:'#0a264b',beast:'angler'},
+ {name:'Abyssal',rank:'B',from:4000,to:6000,col:'#071737',beast:'shark'},
+ {name:'Hadal',rank:'A',from:6000,to:11000,col:'#050e26',beast:'serpent'},
+ {name:'Leviathan',rank:'S',from:11000,to:16000,col:'#08061a',beast:'leviathan'}];
+const STATS={STR:'Strength',INT:'Intellect',CRF:'Craft',VOI:'Voice',PRS:'Pressure'};
+const MONSTERS=['the Megalodon','a Mosasaur','a Plesiosaur pod','Moby Dick','a merfolk war band'];
+const STARTER=[
+ {id:'dsa',name:'Solve DSA problems',target:3,unit:'problems',stat:'INT',xp:25},
+ {id:'build',name:'Project work',target:120,unit:'min',stat:'CRF',xp:30},
+ {id:'body',name:'Workout',target:30,unit:'min',stat:'STR',xp:20},
+ {id:'voice',name:'Record or edit content',target:1,unit:'session',stat:'VOI',xp:20}];
+const LINES={
+ fresh:['Your training has been issued. Fail it, and the chains on one of my prisoners will slip. It will know whose light to follow.','Something in the trench moved last night. Finish your training before it moves again.','Your quests are posted. I will not warn you twice. The deep does not forgive, and neither do I.'],
+ part:['The chains are holding. Barely. I can hear something testing them.','Half-finished work is how wardens die down here. Keep going.','Progress logged. Something below you is still awake.'],
+ done:['The seals hold. Tonight, nothing hunts you. Rest, Warden.','Every prisoner sleeps. Listen to the quiet. It does not last.','Training complete. The things below felt that. They are a little afraid of you now.'],
+ dive:['Lamp on. Breathe slow. Whatever you hear out there, keep working.','You are below the reach of the sun. Do not look up until it is done.','Pressure rising. Hull holding. Eyes on the work, not on the dark.']};
+
+const S={ready:false,warden:null,days:{},events:{},mode:'',sel:today(),pending:false};
+let A=null,lastLv=null,lastZone=null,D=null,editOpen=false;
+
+/* ---------- storage: claude db, else this device ---------- */
+function localAdapter(note){
+  const K='abyssal-system-v1';
+  try{const raw=localStorage.getItem(K);if(raw){const o=JSON.parse(raw);S.warden=o.warden||null;S.days=o.days||{};S.events=o.events||{}}}catch(e){}
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify({warden:S.warden,days:S.days,events:S.events}))}catch(e){}};
+  S.mode='local';setSync(note||'Saved on this device only',false);
+  A={write:save,newId:()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+  S.ready=true;render();
+}
+function dbAdapter(db,uid){
+  const wRef=db.doc('data/users/'+uid+'/warden'),days=wRef.collection('days'),evs=wRef.collection('events');
+  const Q={};
+  const ref=k=>k==='w'?wRef:k.startsWith('d:')?days.doc(k.slice(2)):evs.doc(k.slice(2));
+  async function pump(q){if(q.busy||!q.next)return;q.busy=true;const p=q.next;q.next=null;
+    try{await (p.type==='delete'?p.ref.delete():p.ref[p.type](p.data))}catch(e){toast('Could not save','The deep did not answer ('+(e&&e.code||'error')+'). Try again.',true)}
+    q.busy=false;pump(q)}
+  const write=(k,type,data)=>{const q=Q[k]||(Q[k]={busy:false,next:null});
+    if(q.next&&type==='update'&&q.next.type!=='delete')q.next.data=merge(q.next.data,data);else q.next={type,data,ref:ref(k)};pump(q)};
+  A={write,newId:()=>evs.doc().id};
+  let wDone=false,dDone=false,eDone=false;
+  const slow=setTimeout(()=>{if(!S.ready)$('#gatemsg').textContent='Still reaching your record. If this stays, check your connection.'},10000);
+  const check=()=>{if(wDone&&dDone&&eDone&&!S.ready){clearTimeout(slow);S.ready=true}render()};
+  const fail=e=>{setSync('Sync lost, reload later',false);toast('Sync lost',(e&&e.code)||'unavailable',true)};
+  wRef.onSnapshot(s=>{if(s.exists){S.warden=s.data();wDone=wDone||!s.metadata.fromCache}else if(!s.metadata.fromCache){S.warden=null;wDone=true}check()},fail);
+  days.onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.days=o;dDone=dDone||!s.metadata.fromCache;check()},fail);
+  evs.onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.events=o;eDone=eDone||!s.metadata.fromCache;check()},fail);
+  S.mode='db';setSync('Synced to your account',true);
+}
+function setSync(t,ok){const e=$('#sync');e.textContent=t;e.className='pill'+(ok?' ok':'')}
+
+/* ---------- writes (applied locally first, then saved) ---------- */
+function patchWarden(p){S.warden=merge(S.warden,p);A.write('w','update',p);render()}
+function patchDay(d,p){const had=!!S.days[d];S.days[d]=merge(S.days[d]||newDay(d),p);if(had)A.write('d:'+d,'update',p);else A.write('d:'+d,'set',S.days[d]);render()}
+function newDay(d){return{date:d,quests:(S.warden.dailies||[]).map(q=>({...q})),manual:{},dives:{}}}
+function setEvent(id,o){S.events[id]=o;A.write('e:'+id,'set',o);render()}
+function patchEvent(id,p){S.events[id]=merge(S.events[id],p);A.write('e:'+id,'update',p);render()}
+function delEvent(id){delete S.events[id];A.write('e:'+id,'delete');render()}
+
+/* ---------- the System's rules ---------- */
+const zoneOf=d=>{for(let i=ZONES.length-1;i>=0;i--)if(d>=ZONES[i].from)return i;return 0};
+function dayProgress(day,qs){const dv=day&&day.dives?Object.values(day.dives):[];const prog={};
+  qs.forEach(q=>{prog[q.id]=Math.max(0,(day&&day.manual&&+day.manual[q.id]||0)+dv.filter(v=>v.qid===q.id).reduce((a,v)=>a+(+v.min||0),0))});return{prog,dv}}
+function derive(){
+  const w=S.warden,t=today();let since=w.since||t;if(since>t)since=t;
+  const evDone={};Object.values(S.events).forEach(e=>{if(e&&e.done&&e.date)evDone[e.date]=(evDone[e.date]||0)+1});
+  let depth=0,streak=0,best=0,chain=0,pen=null,diveMin=0,cleared=0;const pts={STR:0,INT:0,CRF:0,VOI:0},status={},breaches=[];let T=null;
+  for(let d=since,g=0;d<=t&&g<1000;d=addD(d,1),g++){
+    const day=S.days[d],qs=(day&&day.quests)||w.dailies||[];const {prog,dv}=dayProgress(day,qs);
+    const done=qs.filter(q=>prog[q.id]>=q.target),all=qs.length>0&&done.length===qs.length;
+    const dm=dv.reduce((a,v)=>a+(+v.min||0),0),longest=dv.reduce((a,v)=>Math.max(a,+v.min||0),0);
+    let xp=done.reduce((a,q)=>a+(+q.xp||0),0)+Math.floor(dm/4)+(evDone[d]||0)*15;
+    done.forEach(q=>{if(q.stat in pts)pts[q.stat]++});diveMin+=dm;
+    const todaysPen=pen;
+    if(pen){if(longest>=45){xp+=50;pen.result='sealed'}else if(d<t){xp-=150;pen.result='rampage'}else pen.result='open'}
+    let next=null;
+    if(all){streak++;best=Math.max(best,streak);cleared++;chain=0;xp+=30+Math.min(streak*2,30);status[d]='cleared'}
+    else if(d<t){streak=0;chain++;xp-=200;status[d]='breach';next={date:d,monster:chain>=3?'the Leviathan':pick(MONSTERS,d),result:null};breaches.push(next)}
+    else status[d]='open';
+    depth=Math.max(0,depth+xp);
+    if(d===t)T={qs,prog,done,all,dm,longest,pen:todaysPen,xp};
+    pen=next;
+  }
+  const zi=zoneOf(depth);
+  return{depth,lv:Math.floor(depth/250)+1,lvPct:(depth%250)/250,zi,zone:ZONES[zi],streak,best,cleared,diveMin,pts,status,breaches,since,T};
+}
+
+/* ---------- picture: the sea column, drawn live on canvas ---------- */
+const seaBox=$('#sea'),cv=document.createElement('canvas');seaBox.appendChild(cv);
+const g2=cv.getContext('2d');
+const SEA={depth:0,alert:null,W:0,H:0,snow:[],bio:[],fish:[],hits:{},sonarAt:-10,last:0,raf:0,vis:true,lev:.1,grain:null};
+const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+const WATER=[[0,[46,128,148]],[.08,[22,86,110]],[.2,[8,42,62]],[.38,[3,20,33]],[.58,[1,10,18]],[.8,[1,5,10]],[1,[0,2,5]]];
+const lerp=(a,b,f)=>a+(b-a)*f,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const mix=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k));
+function waterAt(f){f=clamp(f,0,1);for(let i=1;i<WATER.length;i++){const p=WATER[i][0],q=WATER[i-1][0];if(f<=p)return mix(WATER[i-1][1],WATER[i][1],(f-q)/(p-q))}return WATER[WATER.length-1][1]}
+const MONKIND={'the Megalodon':'shark','a Mosasaur':'mosa','a Plesiosaur pod':'mosa','Moby Dick':'whale','a merfolk war band':'mer','the Leviathan':'lev'};
+const MER={k:'mer',eye:[[-.017,.062],[.017,.062]],ec:[170,255,245],er:.016,lit:[150,165,163]};
+const BEASTS=[
+ {k:'whale',z:0,fx:.68,fy:.64,dir:1,amp:.05,sp:.018,len:(W,bh)=>Math.min(W*.5,bh*3.2),eye:[[.2,.03]],ec:[200,225,255],eb:0,er:.008,lit:[210,218,216],pale:1,far:.72},
+ {k:'shark',z:1,fx:.66,fy:.56,dir:1,amp:.07,sp:.025,len:(W,bh)=>Math.min(W*.5,bh*2.4),eye:[[.1,-.03]],ec:[190,255,200],eb:.32,er:.011,lit:[92,108,114]},
+ {k:'squid',z:2,fx:.62,fy:.52,dir:-1,amp:.04,sp:.015,len:(W,bh)=>Math.min(W*.42,bh*2.6),eye:[[.385,-.012]],ec:[215,235,255],eb:.28,er:.016,lit:[125,72,76]},
+ {k:'mosa',z:3,fx:.64,fy:.55,dir:1,amp:.06,sp:.02,len:(W,bh)=>Math.min(W*.54,bh*3),eye:[[.18,-.033]],ec:[255,170,80],eb:.45,er:.01,lit:[86,96,82]},
+ {...MER,z:4,fx:.5,fy:.06,h:.95,amp:.02,sp:.01,eb:.55},
+ {...MER,z:4,fx:.7,fy:.16,h:.78,amp:.02,sp:.012,eb:.45,far:.85},
+ {...MER,z:4,fx:.86,fy:.26,h:.6,amp:.015,sp:.009,eb:.35,far:.7},
+ {k:'lev',z:5,fx:.68,fy:.52,amp:.01,sp:.005,eye:[],lit:[56,36,42]}];
+
+function taper(pts,w0,w1){const n=pts.length,Lf=[],Rt=[];
+  for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,w=lerp(w0,w1,i/(n-1))/2;
+    Lf.push([pts[i][0]-dy/m*w,pts[i][1]+dx/m*w]);Rt.push([pts[i][0]+dy/m*w,pts[i][1]-dx/m*w])}
+  g2.moveTo(Lf[0][0],Lf[0][1]);for(let i=1;i<n;i++)g2.lineTo(Lf[i][0],Lf[i][1]);for(let i=n-1;i>=0;i--)g2.lineTo(Rt[i][0],Rt[i][1]);g2.closePath()}
+const PATH={
+ whale(t,F){const w=Math.sin(t*.7)*.03;g2.beginPath();g2.moveTo(.012,-.03);
+  g2.bezierCurveTo(.008,-.075,.03,-.098,.085,-.1);g2.lineTo(.36,-.1);g2.bezierCurveTo(.52,-.1,.63,-.08,.72,-.055);
+  g2.lineTo(.75,-.068);g2.lineTo(.78,-.048);g2.bezierCurveTo(.84,-.03,.88,-.018,.905,-.014);
+  g2.bezierCurveTo(.95,-.045+w,.99,-.085+w,1.035,-.1+w);g2.bezierCurveTo(1.005,-.045+w,.985,-.012+w,.978,w);
+  g2.bezierCurveTo(.985,.012+w,1.005,.045+w,1.035,.09+w);g2.bezierCurveTo(.99,.075+w,.95,.045+w,.905,.014);
+  g2.bezierCurveTo(.78,.04,.62,.085,.45,.09);g2.bezierCurveTo(.32,.094,.2,.08,.13,.06);g2.lineTo(.035,.035);
+  g2.bezierCurveTo(.02,.02,.014,0,.012,-.03);g2.closePath();F();
+  g2.beginPath();g2.moveTo(.27,.078);g2.bezierCurveTo(.3,.13,.34,.145,.37,.138);g2.lineTo(.33,.082);g2.closePath();F()},
+ shark(t,F){const w=Math.sin(t*1.3)*.035;g2.beginPath();g2.moveTo(0,.004);
+  g2.bezierCurveTo(.008,-.04,.08,-.076,.2,-.09);g2.bezierCurveTo(.28,-.1,.33,-.104,.37,-.108);g2.lineTo(.44,-.27);
+  g2.bezierCurveTo(.46,-.21,.48,-.14,.53,-.1);g2.bezierCurveTo(.65,-.078,.76,-.05,.845,-.03);g2.lineTo(1,-.255+w);
+  g2.bezierCurveTo(.97,-.14+w,.935,-.05+w*.5,.925,-.004+w*.3);g2.bezierCurveTo(.94,.03+w*.5,.965,.085+w,.99,.15+w);
+  g2.lineTo(.865,.03);g2.bezierCurveTo(.78,.05,.7,.066,.62,.074);g2.lineTo(.6,.11);g2.lineTo(.565,.076);
+  g2.bezierCurveTo(.48,.084,.42,.088,.37,.09);g2.lineTo(.43,.23);g2.lineTo(.29,.094);
+  g2.bezierCurveTo(.21,.09,.13,.074,.085,.056);g2.lineTo(.15,.034);g2.lineTo(.052,.038);
+  g2.bezierCurveTo(.022,.034,.004,.02,0,.004);g2.closePath();F()},
+ squid(t,F){g2.beginPath();g2.moveTo(.45,-.068);g2.bezierCurveTo(.6,-.09,.86,-.06,.965,-.016);
+  g2.lineTo(1,-.075);g2.lineTo(1.045,0);g2.lineTo(1,.075);g2.lineTo(.965,.016);g2.bezierCurveTo(.86,.06,.6,.09,.45,.068);
+  g2.bezierCurveTo(.41,.06,.375,.05,.355,.035);g2.lineTo(.355,-.035);g2.bezierCurveTo(.375,-.05,.41,-.06,.45,-.068);g2.closePath();F();
+  for(let i=0;i<10;i++){const tent=i>=8,y0=-.03+(i%8)*.0086+(tent?.012:0),len=tent?.75:.32,pts=[];
+   for(let s=0;s<=14;s++){const f=s/14;pts.push([.36-f*len,y0+y0*f*1.6+Math.sin(t*1.4+i*1.7+f*6)*.022*f])}
+   g2.beginPath();taper(pts,tent?.012:.016,.002);F()}},
+ mosa(t,F){const w=Math.sin(t*.9)*.035;g2.beginPath();g2.moveTo(0,0);g2.lineTo(.13,-.025);
+  g2.bezierCurveTo(.17,-.04,.2,-.05,.24,-.05);g2.bezierCurveTo(.34,-.07,.5,-.075,.62,-.055);
+  g2.bezierCurveTo(.74,-.04,.84,-.02+w*.3,.9,-.01+w*.6);g2.lineTo(.97,-.05+w);
+  g2.bezierCurveTo(.99,w,.99,.05+w,.95,.09+w);g2.bezierCurveTo(.93,.04+w,.91,.02+w,.88,.015+w*.6);
+  g2.bezierCurveTo(.8,.03,.7,.05,.6,.055);g2.lineTo(.64,.13);g2.lineTo(.55,.06);
+  g2.bezierCurveTo(.48,.065,.4,.065,.34,.06);g2.lineTo(.38,.14);g2.lineTo(.28,.05);
+  g2.bezierCurveTo(.24,.045,.2,.04,.17,.03);g2.lineTo(.06,.012);g2.lineTo(.15,.01);g2.lineTo(.02,.004);g2.closePath();F()}};
+function merPath(t,F,ph){
+  for(let i=0;i<6;i++){const pts=[],x0=-.035+i*.014;for(let s=0;s<=10;s++){const f=s/10;pts.push([x0+x0*f*2.5+Math.sin(t*1.1+ph+i+f*5)*.03*f,.02-f*.28])}g2.beginPath();taper(pts,.014,.002);F()}
+  g2.beginPath();g2.ellipse(0,.065,.042,.055,0,0,6.283);F();
+  g2.beginPath();g2.moveTo(-.02,.11);g2.bezierCurveTo(-.08,.13,-.1,.15,-.095,.19);g2.bezierCurveTo(-.08,.27,-.06,.33,-.045,.4);g2.lineTo(.045,.4);
+  g2.bezierCurveTo(.06,.33,.08,.27,.095,.19);g2.bezierCurveTo(.1,.15,.08,.13,.02,.11);g2.closePath();F();
+  for(const sd of [-1,1]){const pts=[];for(let s=0;s<=10;s++){const f=s/10;pts.push([sd*(.09+f*.05+Math.sin(t*.8+ph+sd)*.02*f),.17+f*.36])}
+   g2.beginPath();taper(pts,.03,.008);F();const e=pts[10];
+   for(let c=-1;c<=1;c++){g2.beginPath();taper([[e[0],e[1]],[e[0]+c*.012+sd*.005,e[1]+.045]],.008,.001);F()}}
+  const pts=[];for(let s=0;s<=18;s++){const f=s/18;pts.push([Math.sin(t*1.2+ph+f*4.2)*.07*f,.38+f*.62])}
+  g2.beginPath();taper(pts,.095,.012);F();const e=pts[18];
+  g2.beginPath();g2.moveTo(e[0],e[1]-.01);g2.lineTo(e[0]-.07,e[1]+.07);g2.lineTo(e[0],e[1]+.035);g2.lineTo(e[0]+.07,e[1]+.07);g2.closePath();F()}
+function levPath(t,F){
+  [[-1.05,.55,1.25,3.55,5.75,.5],[1.3,1.05,1.45,3.4,4.95,.6]].forEach(([cx,cy,r,a0,a1,w])=>{const pts=[];
+   for(let s=0;s<=22;s++){const a=lerp(a0,a1,s/22)+Math.sin(t*.12)*.04;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}g2.beginPath();taper(pts,w,w*.75);F()});
+  g2.beginPath();g2.ellipse(0,0,.66,.4,0,0,6.283);F()}
+function levEye(x,y,Es,t){
+  const o=Math.max(.05,SEA.lev*(((t*.9)%9)<.2?.12:1)+Math.sin(t*.6)*.03);
+  g2.save();g2.translate(x,y);g2.scale(Es,Es);g2.save();g2.beginPath();g2.moveTo(-.5,0);g2.quadraticCurveTo(0,-.46*o,.5,0);g2.quadraticCurveTo(0,.46*o,-.5,0);g2.closePath();g2.clip();
+  const ig=g2.createRadialGradient(0,0,0,0,0,.5);ig.addColorStop(0,'#ffe08a');ig.addColorStop(.22,'#ff8a1e');ig.addColorStop(.62,'#b8200e');ig.addColorStop(1,'#260403');
+  g2.globalAlpha=1;g2.fillStyle=ig;g2.fillRect(-.6,-.5,1.2,1);g2.fillStyle='#030000';g2.beginPath();g2.ellipse(0,0,.035+.03*(1-o),.24,0,0,6.283);g2.fill();g2.restore();
+  g2.save();g2.globalCompositeOperation='lighter';g2.globalAlpha=1;const gg=g2.createRadialGradient(0,0,0,0,0,.9);
+  gg.addColorStop(0,`rgba(255,90,30,${.1+.3*o})`);gg.addColorStop(1,'rgba(255,60,20,0)');g2.fillStyle=gg;g2.fillRect(-1,-1,2,2);g2.restore();g2.restore()}
+const mk=document.createElement('canvas'),m2=mk.getContext('2d');
+
+function beastAt(b,x,y,L,id,E,eb,mode){
+  const t=E.t,Lm=E.Lm,up=b.k==='mer'||b.k==='lev',sx=up?1:(b.dir||1),stroke=mode==='stroke';
+  if(!stroke){const d=Math.hypot(x-E.subX,y-E.subY);if(!RM.matches&&E.sr>=d&&!(id in SEA.hits))SEA.hits[id]=t;E.list.push([b,x,y,L,id,eb])}
+  const rv=id in SEA.hits?Math.exp(-(t-SEA.hits[id])/1.4):0;if(stroke&&rv<.03)return;
+  g2.save();g2.translate(x,y);g2.scale(L*sx,L);if(!up)g2.translate(-.5,0);let F;
+  if(stroke){g2.strokeStyle=rgb(E.LC,rv*.85);g2.lineWidth=1.3/L;g2.lineJoin='round';F=()=>g2.stroke()}
+  else{const amb=b.pale?mix(waterAt(y/E.H),[185,200,200],.3):mix(waterAt(y/E.H),[0,0,0],.6),lit=mix(amb,b.lit,E.I);
+    const lx=up?(Lm.x-x)/L:(Lm.x-x)/(L*sx)+.5,ly=(Lm.y-y)/L,R=Lm.R/L;
+    const fg=g2.createRadialGradient(lx,ly,0,lx,ly,R);fg.addColorStop(0,rgb(lit));fg.addColorStop(.4,rgb(mix(lit,amb,.6)));fg.addColorStop(1,rgb(amb));
+    g2.globalAlpha=b.far||1;g2.fillStyle=fg;F=()=>g2.fill()}
+  if(b.k==='mer')merPath(t,F,id);else if(b.k==='lev')levPath(t,F);else PATH[b.k](t,F);
+  g2.restore();if(stroke)return;
+  const blink=((t+id*1.37)%6.5)<.16?0:1;
+  b.eye.forEach(e=>{const ex=up?x+e[0]*L:x+(e[0]-.5)*L*sx,ey=y+e[1]*L,lf=clamp(1-Math.hypot(ex-Lm.x,ey-Lm.y)/Lm.R,0,1);
+    E.eyes.push([ex,ey,Math.max(1.3,L*(b.er||.011)),b.ec,((eb??b.eb)*(.75+.25*Math.sin(t*1.7+id))+lf*lf*1.3*E.I+rv)*blink])})}
+function glowEye(x,y,r,c,a){if(a<.02)return;a=Math.min(1.2,a);const g=g2.createRadialGradient(x,y,0,x,y,r*4);
+  g.addColorStop(0,rgb([255,255,255],Math.min(1,a)));g.addColorStop(.2,rgb(c,Math.min(1,a*.9)));g.addColorStop(1,rgb(c,0));g2.fillStyle=g;g2.beginPath();g2.arc(x,y,r*4,0,6.283);g2.fill()}
+const rrect=(x,y,w,h,r)=>{g2.beginPath();if(g2.roundRect)g2.roundRect(x,y,w,h,r);else g2.rect(x,y,w,h)};
+
+function drawFrame(now){
+  const W=SEA.W,H=SEA.H;if(!W||!H)return;
+  const t=now/1000,bh=H/6,dep=SEA.depth,zi=zoneOf(dep),z=ZONES[zi],alert=SEA.alert;
+  const frac=Math.min(1,(Math.min(dep,z.to)-z.from)/(z.to-z.from)),subX=Math.max(150,W*.3),subY=clamp(zi*bh+frac*bh,18,H-18);
+  const flick=alert&&!RM.matches&&Math.sin(t*23)*Math.sin(t*7.3)>.8,I=alert?(flick?.2:.85):1,LC=alert?[255,110,105]:[185,245,238];
+  const Lm={x:subX+W*.2,y:subY+bh*.1,R:Math.max(W*.36,bh*1.6)};
+  if(!RM.matches&&t-SEA.sonarAt>7){SEA.sonarAt=t;SEA.hits={}}
+  const sr=RM.matches?-1:(t-SEA.sonarAt)*Math.max(W,H)*.45,E={t,Lm,I,LC,sr,subX,subY,H,eyes:[],list:[],lev:null};
+  g2.globalCompositeOperation='source-over';g2.globalAlpha=1;
+  const wg=g2.createLinearGradient(0,0,0,H);WATER.forEach(([p,c])=>wg.addColorStop(p,rgb(c)));g2.fillStyle=wg;g2.fillRect(0,0,W,H);
+  g2.globalCompositeOperation='lighter';
+  for(let i=0;i<6;i++){const x0=W*(.04+i*.18)+Math.sin(t*.23+i*1.9)*W*.03,w0=10+i%3*12,len=bh*(1.3+i%2*.5),sk=W*(.05+i%3*.04);
+    const rg=g2.createLinearGradient(0,0,0,len);rg.addColorStop(0,'rgba(190,235,255,.13)');rg.addColorStop(1,'rgba(190,235,255,0)');
+    g2.fillStyle=rg;g2.beginPath();g2.moveTo(x0,0);g2.lineTo(x0+w0,0);g2.lineTo(x0+w0+sk+30,len);g2.lineTo(x0+sk,len);g2.closePath();g2.fill()}
+  g2.fillStyle='rgba(210,245,255,.35)';g2.beginPath();g2.moveTo(0,0);for(let x=0;x<=W;x+=8)g2.lineTo(x,2.5+Math.sin(x*.05+t*1.6)*1.8);g2.lineTo(W,0);g2.closePath();g2.fill();
+  const ax=subX+16,ay=subY+2,ang=.14,ha=.34,bl=W*.95,bg=g2.createRadialGradient(ax,ay,0,ax,ay,bl);
+  bg.addColorStop(0,rgb(LC,.34*I));bg.addColorStop(.35,rgb(LC,.12*I));bg.addColorStop(1,rgb(LC,0));
+  g2.fillStyle=bg;g2.beginPath();g2.moveTo(ax,ay);g2.lineTo(ax+Math.cos(ang-ha)*bl,ay+Math.sin(ang-ha)*bl);g2.lineTo(ax+Math.cos(ang+ha)*bl,ay+Math.sin(ang+ha)*bl);g2.closePath();g2.fill();
+  const hg=g2.createRadialGradient(subX,subY,0,subX,subY,70);hg.addColorStop(0,rgb(LC,.22*I));hg.addColorStop(1,rgb(LC,0));g2.fillStyle=hg;g2.fillRect(subX-70,subY-70,140,140);
+  g2.globalCompositeOperation='source-over';
+  SEA.lev+=((zi>=5||alert==='lev'?1:.1)-SEA.lev)*(RM.matches?1:.03);
+  BEASTS.forEach((b,i)=>{if(alert===b.k&&b.k!=='lev')return;
+    const x=W*b.fx+Math.sin(t*b.sp*6.283+i)*W*b.amp,y=b.z*bh+bh*b.fy+Math.sin(t*.25+i*2)*bh*.04;
+    const L=b.k==='mer'?bh*b.h:b.k==='lev'?Math.min(W*.32,bh*1.1):b.len(W,bh);if(b.k==='lev')E.lev=[x,y,L];beastAt(b,x,y,L,i,E)});
+  if(alert&&alert!=='lev'){const hb=BEASTS.find(b=>b.k===alert);
+    if(alert==='mer')[0,1,2].forEach(j=>beastAt({...hb,far:1},subX+W*(.2+j*.14),subY-bh*(.4-j*.12)+Math.sin(t*.5+j)*8,bh*(1.05-j*.15),90+j,E,.9));
+    else beastAt({...hb,dir:1,far:1},subX+W*.36+Math.cos(t*.21)*W*.14,clamp(subY+Math.sin(t*.33)*bh*.55,bh*.3,H-bh*.3),hb.len(W,bh)*1.25,99,E,1)}
+  g2.fillStyle=rgb(mix(waterAt(.08),[0,0,0],.55));
+  SEA.fish.forEach(f=>{const a=f.a+t*.32,x=W*.34+Math.cos(a)*W*.15*f.rx+Math.sin(t*1.3+f.o)*4,y=bh*.5+Math.sin(a)*bh*.24*f.ry,dr=Math.sin(a)>0?1:-1,s=f.s*Math.max(.8,bh/110);
+    g2.beginPath();g2.ellipse(x,y,6*s,2.2*s,0,0,6.283);g2.moveTo(x+dr*5*s,y);g2.lineTo(x+dr*10*s,y-3*s);g2.lineTo(x+dr*10*s,y+3*s);g2.closePath();g2.fill()});
+  m2.globalCompositeOperation='source-over';m2.clearRect(0,0,W,H);
+  const mg=m2.createLinearGradient(0,0,0,H);[[0,.1],[.1,.3],[.2,.58],[.34,.84],[.55,.94],[1,.97]].forEach(([p,a])=>mg.addColorStop(p,rgb(waterAt(p),a)));
+  m2.fillStyle=mg;m2.fillRect(0,0,W,H);m2.globalCompositeOperation='destination-out';
+  const hole=m2.createRadialGradient(Lm.x,Lm.y,0,Lm.x,Lm.y,Lm.R);hole.addColorStop(0,`rgba(0,0,0,${.95*I})`);hole.addColorStop(.45,`rgba(0,0,0,${.55*I})`);hole.addColorStop(1,'rgba(0,0,0,0)');
+  m2.fillStyle=hole;m2.fillRect(0,0,W,H);
+  const bh2=m2.createRadialGradient(ax,ay,0,ax,ay,bl);bh2.addColorStop(0,`rgba(0,0,0,${.7*I})`);bh2.addColorStop(1,'rgba(0,0,0,0)');
+  m2.fillStyle=bh2;m2.beginPath();m2.moveTo(ax,ay);m2.lineTo(ax+Math.cos(ang-ha)*bl,ay+Math.sin(ang-ha)*bl);m2.lineTo(ax+Math.cos(ang+ha)*bl,ay+Math.sin(ang+ha)*bl);m2.closePath();m2.fill();
+  g2.drawImage(mk,0,0,W,H);
+  E.list.forEach(a=>beastAt(a[0],a[1],a[2],a[3],a[4],E,a[5],'stroke'));
+  if(E.lev)levEye(E.lev[0],E.lev[1],E.lev[2],t);
+  g2.fillStyle='#e6f3f1';
+  SEA.snow.forEach(p=>{const y=(p.y+t*p.v)%H,x=(p.x+Math.sin(t*.4+p.p)*6+W)%W,f=y/H,lf=clamp(1-Math.hypot(x-Lm.x,y-Lm.y)/(Lm.R*.9),0,1);
+    g2.globalAlpha=Math.min(.9,.05+(1-f)**3*.3+lf*lf*.75*I);g2.fillRect(x,y,p.r,p.r)});
+  g2.globalAlpha=1;g2.globalCompositeOperation='lighter';
+  SEA.bio.forEach(b=>{const a=Math.max(0,Math.sin(t*b.f+b.p))**10;if(a<.03)return;g2.fillStyle=rgb(b.c);
+    g2.globalAlpha=a*.8;g2.beginPath();g2.arc(b.x,b.y,1.4,0,6.283);g2.fill();g2.globalAlpha=a*.18;g2.beginPath();g2.arc(b.x,b.y,5,0,6.283);g2.fill()});
+  g2.globalAlpha=1;E.eyes.forEach(e=>glowEye(...e));
+  if(sr>=0&&sr<Math.max(W,H)*1.3){g2.strokeStyle=rgb(LC,.35*(1-sr/(Math.max(W,H)*1.3)));g2.lineWidth=1.5;g2.beginPath();g2.arc(subX,subY,sr,0,6.283);g2.stroke()}
+  g2.globalCompositeOperation='source-over';
+  g2.strokeStyle='rgba(190,210,215,.32)';g2.lineWidth=1.2;g2.beginPath();g2.moveTo(subX-6,0);g2.bezierCurveTo(subX-2,subY*.4,subX-22,subY*.7,subX-12,subY-6);g2.stroke();
+  g2.save();g2.translate(subX,subY);g2.fillStyle='#2a3b42';rrect(-18,-7,34,14,7);g2.fill();g2.fillStyle='#46595f';rrect(-14,-7,22,3,1.5);g2.fill();
+  g2.fillStyle='#1a2428';g2.fillRect(-23,-4,5,8);g2.fillRect(-12,7,20,2);g2.fillStyle=rgb(LC,.95*I);g2.beginPath();g2.arc(9,-1,4.2,0,6.283);g2.fill();
+  g2.fillStyle=rgb(LC,I);g2.fillRect(15,0,3,4);g2.restore();
+  if(alert){const p=.5+.5*Math.sin(t*3.1);g2.globalCompositeOperation='multiply';g2.fillStyle='rgb(255,140,140)';g2.fillRect(0,0,W,H);
+    g2.globalCompositeOperation='lighter';g2.fillStyle=`rgba(255,25,45,${.04+.08*p})`;g2.fillRect(0,0,W,H)}
+  if(SEA.grain){g2.globalCompositeOperation='overlay';g2.globalAlpha=.12;g2.save();g2.translate(-Math.random()*128,-Math.random()*128);g2.fillStyle=SEA.grain;g2.fillRect(0,0,W+128,H+128);g2.restore();g2.globalAlpha=1}
+  g2.globalCompositeOperation='source-over';
+  const vg=g2.createRadialGradient(W/2,H*.45,Math.min(W,H)*.3,W/2,H*.45,Math.max(W,H)*.78);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');g2.fillStyle=vg;g2.fillRect(0,0,W,H);
+  g2.setLineDash([2,6]);g2.strokeStyle=rgb(LC,.3);g2.lineWidth=1;g2.beginPath();g2.moveTo(0,subY);g2.lineTo(subX-28,subY);g2.stroke();
+  g2.lineJoin='round';
+  ZONES.forEach((q,i)=>{const top=i*bh,on=i<=zi;
+    if(i){g2.strokeStyle='rgba(150,210,235,.1)';g2.lineWidth=1;g2.setLineDash([4,7]);g2.beginPath();g2.moveTo(0,top);g2.lineTo(W,top);g2.stroke()}
+    g2.setLineDash([]);g2.lineWidth=4;g2.strokeStyle='rgba(1,5,9,.85)';g2.fillStyle=on?'rgba(227,245,247,.92)':'rgba(140,165,175,.6)';
+    g2.font='600 14px "Chakra Petch",system-ui,sans-serif';g2.strokeText(q.rank+' · '+q.name,14,top+22);g2.fillText(q.rank+' · '+q.name,14,top+22);
+    g2.font='13px Manrope,system-ui,sans-serif';const r=num(q.from)+(i===5?'+ m':'–'+num(q.to)+' m');g2.strokeText(r,14,top+39);g2.fillText(r,14,top+39)});
+  g2.font='600 14px "Chakra Petch",system-ui,sans-serif';const lab=num(dep)+' m',lw=g2.measureText(lab).width+18,lx=clamp(subX-lw/2-2,6,W-lw-6),ly=subY>H-44?subY-40:subY+14;
+  g2.fillStyle='rgba(2,10,16,.88)';g2.strokeStyle=rgb(LC,.6);g2.lineWidth=1;rrect(lx,ly,lw,24,5);g2.fill();g2.stroke();g2.fillStyle=rgb(LC);g2.fillText(lab,lx+9,ly+17);
+}
+function seaResize(){
+  const W=seaBox.clientWidth,H=seaBox.clientHeight;if(!W||!H)return;const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g2.setTransform(dpr,0,0,dpr,0,0);SEA.W=W;SEA.H=H;
+  mk.width=Math.ceil(W/2);mk.height=Math.ceil(H/2);m2.setTransform(.5,0,0,.5,0,0);
+  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
+  SEA.snow=Array.from({length:Math.round(W*H/1500)},()=>({x:r()*W,y:r()*H,r:r()*1.4+.4,v:r()*6+3,p:r()*6.28}));
+  SEA.bio=Array.from({length:Math.round(W*H/7000)},()=>({x:r()*W,y:H*(.36+r()*.64),f:r()*.8+.3,p:r()*20,c:r()<.6?[60,240,255]:[80,255,170]}));
+  SEA.fish=Array.from({length:46},(_,i)=>({a:i/46*6.283+r()*.3,rx:.6+r()*.5,ry:.4+r()*.7,s:.7+r()*.6,o:r()*6}));
+  if(RM.matches||!SEA.raf)drawFrame(5000)}
+{const n=document.createElement('canvas');n.width=n.height=128;const c=n.getContext('2d'),im=c.createImageData(128,128);
+ for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}c.putImageData(im,0,0);SEA.grain=g2.createPattern(n,'repeat')}
+function seaLoop(now){SEA.raf=requestAnimationFrame(seaLoop);if(document.hidden||!SEA.vis||now-SEA.last<33)return;SEA.last=now;drawFrame(now)}
+function startSea(){if(RM.matches)drawFrame(5000);else if(!SEA.raf)SEA.raf=requestAnimationFrame(seaLoop)}
+function seaSet(dep,mon){SEA.depth=dep;SEA.alert=mon?(MONKIND[mon]||'shark'):null;document.body.classList.toggle('alert',!!mon);if(RM.matches||!SEA.raf)drawFrame(5000)}
+function envAt(d){const tC=d<=100?27:d<=1000?4+23*Math.exp(-(d-100)/250):1.6+3*Math.exp(-(d-1000)/1500),lp=100*Math.exp(-d/32);
+  return{p:1+d/10.08,tC,light:lp>=1?Math.round(lp)+'%':d<1000?'Faint':'None'}}
+const seaRO=new ResizeObserver(()=>seaResize());seaRO.observe(seaBox);
+const seaIO=new IntersectionObserver(es=>{SEA.vis=es[0].isIntersecting});seaIO.observe(seaBox);
+
+/* ---------- rendering ---------- */
+function timeLeft(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.max(0,(m-n)/1000);return Math.floor(s/3600)+'h '+pad2(Math.floor(s%3600/60))+'m'}
+function render(){
+  if(!S.ready){return}
+  if(!S.warden){showGate();seaSet(0,null);return}
+  $('#gate').hidden=true;$('#live').hidden=false;$('#lower').hidden=false;
+  D=derive();const T=D.T,z=D.zone,nz=ZONES[D.zi+1];
+  if(lastLv!==null&&D.lv>lastLv)toast('[Level up]','You reached Level '+D.lv+'.');
+  if(lastZone!==null&&D.zi>lastZone)toast('[Rank up]','You entered the '+z.name+' zone. Rank '+z.rank+'.');
+  lastLv=D.lv;lastZone=D.zi;
+  $('#sub').textContent='Warden · '+nice(today());$('#left').textContent=timeLeft()+' left today';
+  $('#status').innerHTML=`<div class="lv"><small>Level</small>${D.lv}</div><div><div class="rank">Rank ${z.rank} · ${z.name} zone</div><div class="meta"><b>${num(D.depth)} m</b> deep · streak <b>${D.streak}</b> day${D.streak===1?'':'s'}</div></div><div class="xpbar"><i style="width:${(D.lvPct*100).toFixed(1)}%"></i></div><div class="figs"><span>${num(250-D.depth%250)} m to Level ${D.lv+1}</span><span>${nz?num(nz.from-D.depth)+' m to the '+nz.name+' zone':'The trench is yours'}</span></div>${(()=>{const v=envAt(D.depth);return `<div class="env"><div><b>${num(v.p)} atm</b><span>Pressure</span></div><div><b>${v.tC.toFixed(1)} °C</b><span>Water</span></div><div><b>${v.light}</b><span>Sunlight</span></div></div>`})()}`;
+  seaSet(D.depth,T.pen&&T.pen.result!=='sealed'?T.pen.monster:null);
+  renderNotice(T);renderQuests(T);renderDive();renderLog();renderSched();renderStats();
+  if(!editOpen)renderEdit();
+}
+function renderNotice(T){
+  const n=$('#notice'),ad=S.warden.activeDive,t=today();let h,p,alarm=false;
+  if(T.pen&&T.pen.result!=='sealed'){alarm=true;h='[Warning] Containment breach';p=cap(T.pen.monster)+' broke its chains while you slept. It is circling your lamp right now. Seal it before midnight or lose another 150 m.'}
+  else if(ad){h='[Dive] Under';p=pick(LINES.dive,t+ad.id)}
+  else if(T.all){h='[System]';p=pick(LINES.done,t)}
+  else if(T.done.length){h='[System] '+T.done.length+' of '+T.qs.length+' cleared';p=pick(LINES.part,t)}
+  else{h='[System]';p=pick(LINES.fresh,t)}
+  n.className='notice'+(alarm?' alarm':'');n.innerHTML=`<b>${esc(h)}</b><p>${esc(p)}</p>`;
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function renderQuests(T){
+  const pen=T.pen?`<div class="pen"><h3>[Penalty quest] Contain ${esc(T.pen.monster)}</h3><p>Finish one dive of 45 minutes or more today. Sealed: +50 m. Failed: −150 m on top of the breach.</p><p style="margin-top:6px;font-weight:600">${T.pen.result==='sealed'?'Sealed. It is back in chains.':'Status: loose · longest dive today '+T.longest+' min'}</p></div>`:'';
+  const rows=T.qs.map(q=>{const v=T.prog[q.id]||0,pc=Math.min(100,v/q.target*100),done=v>=q.target,isMin=q.unit==='min',step=isMin?15:1;
+    return `<div class="q${done?' done':''}"><div class="stat" title="${esc(STATS[q.stat]||q.stat)}">${esc(q.stat)}</div><div><div class="qname">${esc(q.name)}</div><div class="qprog">${num(v)} / ${num(q.target)} ${esc(q.unit)} · +${num(q.xp)} m</div><div class="bar"><i style="width:${pc.toFixed(1)}%"></i></div></div>
+      <div class="qbtn"><button data-q="${esc(q.id)}" data-a="-${step}" aria-label="Remove ${step}">−</button><button data-q="${esc(q.id)}" data-a="${step}">+${step}</button>${done?'':`<button data-q="${esc(q.id)}" data-a="done">Done</button>`}</div></div>`}).join('');
+  const bonus=30+Math.min((D.streak+(T.all?0:1))*2,30);
+  $('#quests').innerHTML=`<div class="whead"><h2>[Daily quest] Warden's training</h2><span class="tag ${T.all?'go':'hot'}">${T.all?'Complete':timeLeft()+' left'}</span></div>${pen}${rows||'<p class="empty">No daily quests set. Add some under Edit daily quests.</p>'}
+   <p class="reward">${T.all?'All cleared. Today so far: '+(T.xp>=0?'+':'')+num(T.xp)+' m.':'Clear all of them for +'+bonus+' m and a longer streak. Miss any by midnight: −200 m and a breach.'}</p>`;
+}
+$('#quests').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;
+  const t=today(),day=S.days[t],qs=(day&&day.quests)||S.warden.dailies,q=qs.find(x=>x.id===b.dataset.q);if(!q)return;
+  const {prog}=dayProgress(day,qs),man=day&&day.manual&&+day.manual[q.id]||0,dives=prog[q.id]-man;
+  let v=b.dataset.a==='done'?q.target-dives:man+Number(b.dataset.a);v=Math.max(-dives,v);
+  const wasDone=prog[q.id]>=q.target;patchDay(t,{manual:{[q.id]:v}});
+  if(!wasDone&&v+dives>=q.target)toast('[Quest cleared] '+q.name,'+'+q.xp+' m · '+(STATS[q.stat]||q.stat)+' +1')});
+
+/* dive timer */
+let ac=null,completing=false;
+function remaining(ad,now){const paused=(ad.pausedMs||0)+(ad.pausedAt?now-ad.pausedAt:0);return ad.minutes*60000-(now-ad.start-paused)}
+function renderDive(){
+  const ad=S.warden.activeDive,qs=((S.days[today()]||{}).quests||S.warden.dailies||[]).filter(q=>q.unit==='min');
+  $('#idleCtl').hidden=!!ad;$('#runCtl').hidden=!ad;
+  const sel=$('#dq');if(document.activeElement!==sel){const cur=sel.value;sel.innerHTML='<option value="">Free dive (depth only)</option>'+qs.map(q=>`<option value="${esc(q.id)}">${esc(q.name)}</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+  const st=$('#diveState');
+  if(ad){const q=qs.find(x=>x.id===ad.qid)||(S.warden.dailies||[]).find(x=>x.id===ad.qid);
+    st.textContent=ad.pausedAt?'Holding':'Under';st.className='tag '+(ad.pausedAt?'':'go');
+    $('#pause').textContent=ad.pausedAt?'Resume':'Pause';
+    $('#runInfo').textContent=ad.minutes+'-minute dive'+(q?' toward '+q.name:' (free dive)')+'. Worth +'+Math.floor(ad.minutes/4)+' m when you surface.'}
+  else{st.textContent='Docked';st.className='tag';const m=+$('#dmin').value||45;
+    document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));
+    $('#divehint').textContent='Worth +'+Math.floor(m/4)+' m. Every 4 minutes underwater adds 1 m of depth.'+(D.T.pen&&D.T.pen.result!=='sealed'?' A dive of 45 minutes or more seals the breach.':'')}
+  tick();
+}
+function tick(){
+  if(!S.warden)return;const ad=S.warden.activeDive,C=603.19;
+  if(!ad){const m=+$('#dmin').value||45;$('#tleft').textContent=pad2(m)+':00';$('#tsub').textContent='Oxygen full';$('#ring').style.strokeDashoffset=0;$('#ring').style.stroke='';document.title='Abyssal System';return}
+  const now=Date.now(),rem=remaining(ad,now),total=ad.minutes*60000;
+  if(rem<=0){$('#tleft').textContent='00:00';$('#tsub').textContent='Surfacing';if(!completing)setTimeout(()=>{const cur=S.warden&&S.warden.activeDive;if(cur&&cur.id===ad.id)completeDive(cur)},0);return}
+  const s=Math.ceil(rem/1000);$('#tleft').textContent=pad2(Math.floor(s/60))+':'+pad2(s%60);
+  const low=rem/total<.15;$('#tsub').textContent=(ad.pausedAt?'Holding · ':'')+(low?'Low oxygen · ':'')+Math.round(rem/total*100)+'% oxygen';$('#ring').style.stroke=low?'var(--breach)':'';
+  $('#ring').style.strokeDashoffset=(C*(1-rem/total)).toFixed(2);
+  document.title=$('#tleft').textContent+' · Abyssal System';
+}
+function completeDive(ad){
+  if(completing)return;completing=true;
+  const end=key(new Date(ad.start+ad.minutes*60000+(ad.pausedMs||0)));
+  patchDay(end,{dives:{[ad.id]:{min:ad.minutes,qid:ad.qid||'',at:Date.now()}}});
+  patchWarden({activeDive:null});completing=false;
+  ping();document.title='Surfaced · Abyssal System';toast('[Dive complete]','+'+Math.floor(ad.minutes/4)+' m · '+ad.minutes+' minutes logged.');
+}
+function ping(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;[0,.5].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(1150,t+d);o.frequency.exponentialRampToValueAtTime(600,t+d+1);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+1.3);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+1.4)})}catch(e){}}
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#dmin').value=b.dataset.m;renderDive()});
+$('#dmin').addEventListener('input',()=>renderDive());
+$('#go').addEventListener('click',()=>{
+  const m=Math.round(+$('#dmin').value);if(!(m>=5&&m<=240)){toast('Dive length','Pick between 5 and 240 minutes.',true);return}
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  patchWarden({activeDive:{id:'v'+Date.now().toString(36),start:Date.now(),minutes:m,qid:$('#dq').value,pausedMs:0,pausedAt:null}})});
+$('#pause').addEventListener('click',()=>{const ad=S.warden.activeDive;if(!ad)return;const n=Date.now();
+  patchWarden({activeDive:ad.pausedAt?{pausedMs:(ad.pausedMs||0)+n-ad.pausedAt,pausedAt:null}:{pausedAt:n}})});
+$('#abort').addEventListener('click',e=>{const b=e.currentTarget;
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Abort and lose this dive?';setTimeout(()=>{delete b.dataset.armed;b.textContent='Surface early'},4000);return}
+  delete b.dataset.armed;b.textContent='Surface early';patchWarden({activeDive:null});toast('[Dive failed]','You surfaced early. The deep keeps nothing for cowards.',true)});
+
+/* logbook + schedule */
+function renderLog(){
+  const t=today(),td=parse(t),dow=(td.getDay()+6)%7,start=addD(t,-dow-28);
+  const evDates={};Object.values(S.events).forEach(e=>{if(e&&e.date)evDates[e.date]=1});
+  let h=['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>`<div class="dow">${x}</div>`).join('');
+  for(let i=0;i<35;i++){const d=addD(start,i),st=d>t?'future':D.status[d]||'none';
+    h+=`<button class="cell ${st}${d===S.sel?' sel':''}" data-d="${d}" aria-label="${nice(d)}, ${st}">${parse(d).getDate()}${evDates[d]?'<span class="dot"></span>':''}</button>`}
+  $('#grid').innerHTML=h;$('#since').textContent='Warden since '+nice(D.since);
+  const b=D.breaches.slice(-6).reverse();
+  $('#blog').innerHTML=b.length?b.map(x=>`<li><span>${nice(x.date)} · ${esc(cap(x.monster))} escaped${x.result==='sealed'?', sealed next day':x.result==='rampage'?', ran wild':''}</span><span class="neg">−${200+(x.result==='rampage'?150:0)} m${x.result==='sealed'?' · +50':''}</span></li>`).join(''):'<li><span>No breaches. Every prisoner is still in chains.</span></li>';
+}
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.sel=b.dataset.d;$('#evD').value=S.sel;renderLog();renderSched()});
+function renderSched(){
+  const d=S.sel,t=today(),list=Object.entries(S.events).filter(([,e])=>e&&e.date===d).sort((a,b)=>(a[1].time||'99').localeCompare(b[1].time||'99'));
+  $('#schedTitle').textContent=d===t?'Today':nice(d);
+  const st=d>t?'Ahead':D.status[d]==='cleared'?'Cleared':D.status[d]==='breach'?'Breach':d===t?'In progress':'Before your contract';
+  const tg=$('#schedTag');tg.textContent=st;tg.className='tag'+(st==='Cleared'?' go':st==='Breach'?' hot':'');
+  $('#sched').innerHTML=list.length?list.map(([id,e])=>`<div class="ev${e.done?' done':''}"><time>${esc(e.time||'Any')}</time><div><div class="t">${esc(e.title)}</div><small>${e.minutes?esc(e.minutes)+' min · ':''}+15 m when done</small></div>
+    <div class="qbtn"><button data-ev="${esc(id)}" data-a="done">${e.done?'Undo':'Done'}</button><button data-ev="${esc(id)}" data-a="del" class="danger" aria-label="Delete">✕</button></div></div>`).join(''):`<p class="empty">Nothing scheduled${d===t?' today':''}. Add a side quest below.</p>`;
+}
+$('#sched').addEventListener('click',e=>{const b=e.target.closest('button[data-ev]');if(!b)return;const id=b.dataset.ev,ev=S.events[id];if(!ev)return;
+  if(b.dataset.a==='done'){patchEvent(id,{done:!ev.done});if(!ev.done)toast('[Side quest cleared]',ev.title+' · +15 m')}
+  else if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Delete?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='✕'}},3000)}else delEvent(id)});
+$('#addEv').addEventListener('submit',e=>{e.preventDefault();const title=$('#evT').value.trim(),date=$('#evD').value;if(!title||!date)return;
+  setEvent(A.newId(),{title,date,time:$('#evH').value||'',minutes:+$('#evM').value||0,done:false,created:Date.now()});
+  $('#evT').value='';$('#evH').value='';$('#evM').value='';S.sel=date;renderLog();renderSched()});
+
+function renderStats(){
+  const v={STR:10+D.pts.STR,INT:10+D.pts.INT,CRF:10+D.pts.CRF,VOI:10+D.pts.VOI,PRS:10+Math.floor(D.diveMin/30)},mx=Math.max(...Object.values(v));
+  const h=Math.floor(D.diveMin/60),m=D.diveMin%60;
+  $('#stats').innerHTML=`<div class="whead"><h2>Warden stats</h2><span class="tag">Base 10 · +1 per cleared quest</span></div>`+
+   Object.keys(STATS).map(k=>`<div class="srow"><div class="stat">${k}</div><div><div style="font-size:14px">${STATS[k]}${k==='PRS'?' · +1 per 30 min dived':''}</div><div class="bar"><i style="width:${(v[k]/mx*100).toFixed(1)}%"></i></div></div><b>${v[k]}</b></div>`).join('')+
+   `<div class="totals"><div><b>${h}h ${pad2(m)}m</b><span>Time underwater</span></div><div><b>${D.cleared}</b><span>Days cleared</span></div><div><b>${D.best}</b><span>Best streak</span></div><div><b>${D.breaches.length}</b><span>Breaches</span></div></div>`;
+}
+let draft=[];
+function renderEdit(){draft=(S.warden.dailies||[]).map(q=>({...q}));drawEdit()}
+function drawEdit(){
+  $('#erows').innerHTML=draft.map((q,i)=>`<div class="erow" data-i="${i}"><div class="wide"><label for="en${i}">Quest</label><input id="en${i}" data-f="name" value="${esc(q.name)}" maxlength="80"></div>
+   <div><label for="et${i}">Target</label><input id="et${i}" data-f="target" type="number" min="1" value="${esc(q.target)}"></div>
+   <div><label for="eu${i}">Unit</label><input id="eu${i}" data-f="unit" value="${esc(q.unit)}" maxlength="20"></div>
+   <div><label for="es${i}">Stat</label><select id="es${i}" data-f="stat">${['STR','INT','CRF','VOI'].map(s=>`<option${s===q.stat?' selected':''}>${s}</option>`).join('')}</select></div>
+   <div><label for="ex${i}">Depth</label><input id="ex${i}" data-f="xp" type="number" min="5" max="100" value="${esc(q.xp)}"></div>
+   <button data-rm="${i}" class="danger" aria-label="Remove quest">✕</button></div>`).join('')||'<p class="empty">No quests. Add one.</p>';
+}
+$('#edit').addEventListener('toggle',e=>{editOpen=e.target.open;if(editOpen)renderEdit()});
+$('#erows').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;const q=draft[+r.dataset.i],f=e.target.dataset.f;q[f]=(f==='target'||f==='xp')?+e.target.value:e.target.value});
+$('#erows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){draft.splice(+b.dataset.rm,1);drawEdit()}});
+$('#eadd').addEventListener('click',()=>{draft.push({id:'q'+Date.now().toString(36),name:'New quest',target:1,unit:'session',stat:'INT',xp:20});drawEdit()});
+$('#esave').addEventListener('click',()=>{
+  const qs=draft.map(q=>({id:q.id,name:String(q.name||'').trim()||'Quest',target:Math.max(1,Math.round(+q.target||1)),unit:String(q.unit||'').trim()||'session',stat:q.stat in STATS?q.stat:'INT',xp:Math.min(100,Math.max(5,Math.round(+q.xp||20)))}));
+  patchWarden({dailies:qs});const t=today();if(S.days[t])patchDay(t,{quests:qs});
+  toast('[System] Quests updated','They apply from today.');$('#edit').open=false});
+
+/* first contract */
+function showGate(){
+  $('#gate').hidden=false;$('#live').hidden=true;$('#lower').hidden=true;
+  $('#gate').innerHTML=`<div class="whead"><h2>[Notice] You have been chosen</h2></div>
+   <p>Do not move. I have been watching your light for some time.</p><p>I am Alcom. Since before your kind had words, I have kept the old things of the sea chained in the dark: the Megalodon, the sea reptiles, the white whale, the drowned merfolk, and beneath them all, the Leviathan. The chains are old now. I need a Warden.</p>
+   <ul><li><b>Daily quests</b> arrive every day. Clear them all to descend and grow your streak.</li><li><b>Dives</b> are focus sessions. Surface early and you lose the dive.</li><li><b>Miss your dailies</b> by midnight and a prisoner escapes: −200 m and a penalty quest.</li><li>Depth ranks you from <b>E, Sunlight</b> down to <b>S, the Leviathan trench</b> at 11,000 m.</li></ul>
+   <p>Your starting quests: ${STARTER.map(q=>esc(q.name)+' ('+q.target+' '+q.unit+')').join(', ')}. You can change them later.</p>
+   <button id="accept" class="primary" style="width:100%;min-height:48px;font-size:17px">Accept the contract</button>`;
+  $('#accept').addEventListener('click',()=>{const w={since:today(),dailies:STARTER.map(q=>({...q})),activeDive:null,created:Date.now()};
+    S.warden=w;A.write('w','set',w);toast('[System] Contract sealed','There is no surface for you now, Warden. Only depth.');render()});
+}
+
+function toast(h,p,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML=`<b>${esc(h)}</b><div>${esc(p)}</div>`;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200)}
+
+let lastDay=today();
+setInterval(()=>{tick();const t=today();if(t!==lastDay){lastDay=t;S.sel=t;render()}},1000);
+setInterval(()=>{if(S.warden&&S.ready){$('#left').textContent=timeLeft()+' left today';if(D)renderQuests(D.T)}},60000);
+$('#evD').value=today();seaSet(0,null);startSea();
+
+/* boot */
+(async()=>{
+  if(!window.claude||!window.claude.use){localAdapter();return}
+  let gaveUp=false;
+  const slow=setTimeout(()=>{gaveUp=true;localAdapter('Offline, saved on this device only')},15000);
+  try{const db=await window.claude.use('db'),user=await window.claude.use('user'),uid=user&&await user.id();
+    if(gaveUp)return;clearTimeout(slow);
+    if(db&&uid)dbAdapter(db,uid);else localAdapter('Sign in to sync, saved on this device only')}
+  catch(e){if(!gaveUp){clearTimeout(slow);if(!A)localAdapter()}}
+})();
+}
+</script>
