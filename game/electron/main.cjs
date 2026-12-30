@@ -33,6 +33,21 @@ ipcMain.on('abyssal-export', (_e, json) => {
   fs.writeFile(f + '.tmp', json, err => { if (!err) fs.rename(f + '.tmp', f, () => {}); });
 });
 
+// The quests hub (C:\The_5_Seas\quests) keeps the phone in step. The game asks through here, so the key never enters the page.
+function questsKey() {
+  try {
+    const f = path.join(process.env.QUESTS_HOME || path.join(process.env.LOCALAPPDATA || app.getPath('home'), 'The5Seas', 'quests'), 'this-laptop.json');
+    const k = JSON.parse(fs.readFileSync(f, 'utf8')); return EDITION === 'family' ? null : { url: k.url, ...k.game };
+  } catch { return null; }
+}
+ipcMain.handle('quests-device', () => questsKey()?.device || null);
+ipcMain.handle('quests-sync', async (_e, body) => {
+  const k = questsKey(); if (!k) throw new Error('no hub');
+  const r = await fetch(k.url + '/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k.key }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('hub: ' + r.status);
+  return r.json();
+});
+
 app.whenReady().then(() => {
   protocol.handle('app', req => {
     const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '');

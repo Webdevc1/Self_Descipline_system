@@ -2,4 +2,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('abyssalDesktop', {
   exportSave: json => ipcRenderer.send('abyssal-export', json),
+  questsDevice: () => ipcRenderer.invoke('quests-device'),
+  quests: body => ipcRenderer.invoke('quests-sync', body),
 });

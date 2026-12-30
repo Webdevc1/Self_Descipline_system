@@ -7,7 +7,7 @@ import './style.css';
 import { ARMOR, ZONES, STATS, PROOF, LINES, derive, dayProgress, envAt, today, key, num, pick, cap, pad2, stepFor } from './core/rules.js';
 import { EDITION, APP_NAME } from './core/edition.js';
 import { openQuestSetup } from './ui/questSetup.js';
-import { load, save, fresh } from './core/store.js';
+import { load, save, fresh, connect } from './core/store.js';
 import { createLobby } from './scene/lobby.js';
 
 const $ = s => document.querySelector(s);
@@ -319,3 +319,4 @@ document.querySelector('.lv').title = 'Your level comes from depth: one level ev
 render();
 document.title = APP_NAME;
 if (S.warden.needsSetup) setup();
+if (EDITION === 'personal') connect(S, () => { S.warden.owned = S.warden.owned || [0]; if (previewing === null) lobby.setArmor(armorNow()); render(); });   // changes from the phone

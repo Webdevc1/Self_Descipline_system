@@ -63,7 +63,9 @@ To swap a set, replace its file with a new export of the same name.
 
 ```
 src/core/rules.js     depth, streaks, breaches, armor tiers (shared rules)
-src/core/store.js     local save
+src/core/store.js     local save, and staying in step with the phone (needs C:\The_5_Seas\quests running)
+src/core/crdt.js      merging changes from two devices (same file as quests/page/crdt.js)
+src/core/model.js     the save as single changes, and back (same file as quests/page/model.js)
 src/scene/lobby.js    the 3D cave, lighting, effects
 src/scene/warden.js   stand-in Warden (shown only if a set's model fails to load)
 src/scene/armorModel.js  loads the Tripo armor: relaxed pose, idle, victory pose
